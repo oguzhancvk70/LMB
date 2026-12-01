@@ -133,6 +133,17 @@ func run(_ s: BatterySnapshot, _ settings: Settings = Settings(), caps: Set<Capa
         #expect(st.topUpUntil == nil); #expect(d.nativeLimit == 80)
     }
 
+    @Test func forceFullChargeFlag() {
+        var st = RuntimeState(); st.topUpUntil = t0.addingTimeInterval(3600)
+        #expect(run(snap(95), st, nativeCaps).0.forceFullCharge)
+        #expect(!run(snap(95), RuntimeState(), nativeCaps).0.forceFullCharge)
+        st.topUpUntil = nil; st.calibration = CalibrationState(step: .dischargeTo15, startedAt: t0)
+        #expect(!run(snap(70), st, allCaps).0.forceFullCharge)
+        st.calibration = CalibrationState(step: .holdFull1, startedAt: t0)
+        #expect(!run(snap(100), st, allCaps).0.forceFullCharge)
+        #expect(run(snap(99), st, allCaps).0.forceFullCharge)
+    }
+
     @Test func timeout() {
         var st = RuntimeState(); st.topUpUntil = t0.addingTimeInterval(100)
         let (d, st2) = run(snap(90, at: 200), st, nativeCaps)

@@ -6,6 +6,8 @@ public final class NativeLimitBackend: ChargeBackend, @unchecked Sendable {
     private let client = PowerUIClient.shared
     private let caps = Locked<Set<Capability>>([])
     public let lastApplied = Locked<Int?>(nil)
+    public let weTempDisabled = Locked(false)
+    public let lastChangeAt = Locked(Date.distantPast)
     public let originalLimit = Locked<Int?>(nil)
     public let dryRun: Bool
 
@@ -64,12 +66,29 @@ public final class NativeLimitBackend: ChargeBackend, @unchecked Sendable {
     }
 
     public func apply(_ d: Decision) async throws {
-        guard let v = d.nativeLimit, capabilities.contains(.limitNative80to100) else { return }
+        guard capabilities.contains(.limitNative80to100) else { return }
+        let tempOff = client.state() == 3
+        if d.forceFullCharge {
+            if !tempOff {
+                if dryRun { Log.info("dry-run: Şimdi Tam Şarj Et"); return }
+                Log.info("native: Şimdi Tam Şarj Et (temporarilyDisableMCL) → \(client.temporarilyDisable())")
+                weTempDisabled.value = true
+                lastChangeAt.value = Date()
+            }
+            return
+        }
+        if tempOff && !dryRun {
+            Log.info("native: MCL yeniden açılıyor → \(client.enable())")
+            weTempDisabled.value = false
+            lastChangeAt.value = Date()
+        }
+        guard let v = d.nativeLimit else { return }
         let current = currentLimit()
         if current == v && client.isEnabled() != false { lastApplied.value = v; return }
         if dryRun { if lastApplied.value != v { Log.info("dry-run: native limit \(current.map(String.init) ?? "?") → \(v)") }; lastApplied.value = v; return }
         try write(v)
         lastApplied.value = v
+        lastChangeAt.value = Date()
         Log.info("native limit \(current.map(String.init) ?? "?") → \(v)")
     }
 
@@ -81,6 +100,7 @@ public final class NativeLimitBackend: ChargeBackend, @unchecked Sendable {
         guard capabilities.contains(.limitNative80to100) || client.isSupported else { return }
         let target = originalLimit.value.map { min(max(($0 + 4) / 5 * 5, 80), 100) } ?? 100
         if dryRun { Log.info("dry-run: native reset → \(target)"); return }
+        if client.state() == 3 { _ = client.enable() }
         do { try write(target); Log.info("SafeReset: native limit → \(target)") }
         catch { Log.error("SafeReset native: \(error)") }
     }

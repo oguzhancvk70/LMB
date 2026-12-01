@@ -187,7 +187,16 @@ public actor Daemon {
     }
 
     func syncFromSystemSettings() {
+        if !dryRun, native.capabilities.contains(.limitNative80to100), PowerUIClient.shared.state() == 3,
+           !native.weTempDisabled.value, Date().timeIntervalSince(native.lastChangeAt.value) > 90,
+           config.runtime.topUpUntil == nil, config.runtime.calibration == nil {
+            native.weTempDisabled.value = true
+            config.runtime.topUpUntil = Date().addingTimeInterval(12 * 3600)
+            event(.info, "Sistem Ayarları'ndan \"Şimdi Tam Şarj Et\" seçildi → LMB Top Up başlattı")
+            return
+        }
         guard !dryRun, native.capabilities.contains(.limitNative80to100), let applied = native.lastApplied.value,
+              PowerUIClient.shared.state() == 1, Date().timeIntervalSince(native.lastChangeAt.value) > 90,
               config.settings.limitEnabled, config.runtime.topUpUntil == nil, config.runtime.calibration == nil,
               !config.runtime.heatPaused, let cur = native.currentLimit(), cur != applied else { return }
         native.lastApplied.value = cur

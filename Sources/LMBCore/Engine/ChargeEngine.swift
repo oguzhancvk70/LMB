@@ -11,6 +11,7 @@ public struct Decision: Codable, Sendable, Equatable {
     public var warnings: [EngineWarning]
     public var verifyTarget: Int?
     public var preventSleep: Bool
+    public var forceFullCharge: Bool = false
 }
 
 public enum ChargeEngine {
@@ -169,10 +170,17 @@ public enum ChargeEngine {
         let preventSleep = st.calibration != nil
             || (settings.preventSleepBelowLimit && hasLegacy && s.externalConnected && !wantStop && s.percent < target)
 
-        let d = Decision(target: target, nativeLimit: nativeLimit, chargeInhibit: chargeInhibit,
+        let forceFull: Bool = {
+            if st.topUpUntil != nil && st.calibration == nil { return true }
+            guard let c = st.calibration else { return false }
+            return c.step != .dischargeTo15
+        }()
+
+        var d = Decision(target: target, nativeLimit: nativeLimit, chargeInhibit: chargeInhibit,
                          adapterEnabled: hasAdapter ? adapterOn : nil, led: led, mode: mode,
                          reason: reason(mode: mode, target: target, nativeLimit: nativeLimit, adapterOn: adapterOn, cal: st.calibration),
                          warnings: warnings, verifyTarget: verifyTarget, preventSleep: preventSleep)
+        d.forceFullCharge = forceFull && hasNative && s.percent < 100
         return (d, st)
     }
 

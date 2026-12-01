@@ -56,6 +56,24 @@ public final class PowerUIClient: @unchecked Sendable {
         }
     }
 
+    // 0 kapalı, 1 açık, 3 geçici kapalı ("Şimdi Tam Şarj Et")
+    public func state() -> UInt64? {
+        lock.withLock {
+            guard let (c, s, f) = fn("isMCLCurrentlyEnabled:", QE.self) else { return nil }
+            var e: NSError?
+            let r = f(c, s, &e)
+            return e == nil ? r : nil
+        }
+    }
+
+    public func temporarilyDisable() -> Bool {
+        lock.withLock {
+            guard let (c, s, f) = fn("temporarilyDisableMCL:", BE.self) else { return false }
+            var e: NSError?
+            return f(c, s, &e)
+        }
+    }
+
     public func enable() -> Bool {
         lock.withLock {
             guard let (c, s, f) = fn("enableMCL:", BE.self) else { return false }
