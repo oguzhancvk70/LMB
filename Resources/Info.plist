@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.oguzhancevik.lmb</string>
+  <key>CFBundleName</key><string>LMB</string>
+  <key>CFBundleDisplayName</key><string>LMB</string>
+  <key>CFBundleExecutable</key><string>LMB</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleDevelopmentRegion</key><string>tr</string>
+  <key>LSUIElement</key><true/>
+  <key>LSMinimumSystemVersion</key><string>26.4</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Oğuzhan Çevik. Love My Battery.</string>
+  <key>NSAppleEventsUsageDescription</key><string>LMB, yardımcı programı kurmak için yönetici yetkisi ister.</string>
+</dict></plist>
