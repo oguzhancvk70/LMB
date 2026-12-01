@@ -90,9 +90,10 @@ public enum ChargeEngine {
 
         // native limit
         let normalNative = nativeValue(for: target, settings: settings, caps: caps)
-        var nativeLimit: Int? = hasNative ? normalNative : nil
+        let managed = settings.limitEnabled || st.topUpUntil != nil || st.calibration != nil
+        var nativeLimit: Int? = hasNative && managed ? normalNative : nil
         var nativeStopsHeat = false
-        if hasNative && st.heatPaused {
+        if hasNative && managed && st.heatPaused {
             let h = min(normalNative, nativeValue(for: s.percent, settings: settings, caps: caps))
             nativeLimit = h
             nativeStopsHeat = h <= s.percent

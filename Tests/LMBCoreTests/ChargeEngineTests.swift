@@ -56,7 +56,7 @@ func run(_ s: BatterySnapshot, _ settings: Settings = Settings(), caps: Set<Capa
     @Test func limitDisabledMeans100() {
         var s = Settings(); s.limitEnabled = false
         let (d, _) = run(snap(90), s, caps: nativeCaps)
-        #expect(d.nativeLimit == 100)
+        #expect(d.nativeLimit == nil)
         #expect(d.verifyTarget == nil)
     }
 }
@@ -353,5 +353,35 @@ func run(_ s: BatterySnapshot, _ settings: Settings = Settings(), caps: Set<Capa
         var s = Settings(); s.chargeLimit = 5; s.sailingGap = 50; s.heatThreshold = 99
         let c = s.clamped()
         #expect(c.chargeLimit == 20); #expect(c.sailingGap == 10); #expect(c.heatThreshold == 45)
+    }
+}
+
+@Suite struct SchedulerTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Istanbul")!; return c }
+
+    func date(_ s: String) -> Date {
+        let f = DateFormatter(); f.timeZone = cal.timeZone; f.dateFormat = "yyyy-MM-dd HH:mm"; return f.date(from: s)!
+    }
+
+    @Test func runsInWindowAndOnce() {
+        var r = ScheduleRule(action: .topUp, repeatRule: .weekly(weekday: 6), hour: 7, minute: 0)
+        r.lastRun = date("2026-11-20 07:00")
+        let (rules, res) = Scheduler.check([r], now: date("2026-11-27 07:02"), calendar: cal)
+        #expect(res.count == 1); #expect(res.first?.1 == .run)
+        let (_, res2) = Scheduler.check(rules, now: date("2026-11-27 07:03"), calendar: cal)
+        #expect(res2.isEmpty)
+    }
+
+    @Test func missedWhenLate() {
+        var r = ScheduleRule(action: .calibration, repeatRule: .monthly(day: 1), hour: 9, minute: 0)
+        r.lastRun = date("2026-11-01 09:00")
+        let (rules, res) = Scheduler.check([r], now: date("2026-12-01 13:00"), calendar: cal)
+        #expect(res.first?.1 == .missed); #expect(rules[0].missed)
+    }
+
+    @Test func newRuleDoesNotFireForPast() {
+        let r = ScheduleRule(action: .topUp, repeatRule: .weekly(weekday: 2), hour: 7, minute: 0)
+        let (rules, res) = Scheduler.check([r], now: date("2026-12-01 13:00"), calendar: cal)
+        #expect(res.isEmpty); #expect(rules[0].lastRun != nil)
     }
 }

@@ -10,6 +10,7 @@ public enum Verifier {
         public var status: VerifierStatus
         public var notify: Bool
         public var reprobe: Bool
+        public init(status: VerifierStatus, notify: Bool, reprobe: Bool) { self.status = status; self.notify = notify; self.reprobe = reprobe }
     }
 
     public static func evaluate(snapshot s: BatterySnapshot, verifyTarget: Int?, nativeOnly: Bool,

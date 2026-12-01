@@ -26,6 +26,7 @@ public struct DaemonStatus: Codable, Sendable {
     public var optimizedChargingOn: Bool?
     public var smcValues: [String: String]
     public var startedAt: Date
+    public var events: [DaemonEvent] = []
 
     public init(version: String, osVersion: String, osBuild: String, dryRun: Bool, snapshot: BatterySnapshot?,
                 settings: Settings, runtime: RuntimeState, decision: Decision?, backends: [BackendStatus],
