@@ -4,16 +4,16 @@
 - **macOS:** 27.2.1 (build 26B131)
 - **Tarih:** 2026-12-01
 - **Adaptör:** 30W USB-C Power Adapter (MagSafe değil; USB-C)
-- **AlDente:** Kurulu ve çalışıyor (`AlDente.app` + `com.apphousekitchen.aldente-pro.helper`). Yetkisiz okumalar sırasında açıktı. Yazma testleri (bölüm 3) AlDente kapatıldıktan sonra yapılacak.
+- **AlDente:** Yetkisiz okumalar sırasında açıktı. Yazma testlerinden (bölüm 3) önce kendi kaldırıcısı + elle temizlikle tamamen kaldırıldı (`aldente_proc.txt`: süreç yok).
 
 ## 1. Özet
 
 | Backend | Durum | Kanıt |
 |---|---|---|
-| NativeLimitBackend (Apple Charge Limit) | ✅ çalışıyor (kullanıcı olarak) | `PowerUISmartChargeClient.setMCLLimit:error:` ile 90 → 85 yazıldı, `getMCLLimitWithError:` 85 okudu, 90'a geri yüklendi. Root olarak test: bölüm 3. |
+| NativeLimitBackend (Apple Charge Limit) | ✅ çalışıyor (kullanıcı ve root) | `setMCLLimit:error:` 95 → 85 → 95 (root), 90 → 85 → 90 (kullanıcı). Değer `/var/root/Library/Preferences/com.apple.smartcharging.topoffprotection` › `mclLimitValue`. |
 | LegacySMCBackend (`CHTE` / `CH0B`+`CH0C`) | ❌ yok | `CHTE`, `CH0B`, `CH0C`, `CH0I`, `CHWA`: SMC result 132 (anahtar yok). `CH0J`, `CHLS`: 0xe00002c1 (not privileged, yetkisiz okuma). |
-| AdapterCutoffBackend (`CHIE`) | ⏳ var, yazma testi bekliyor | `CHIE` 1 byte `hex_`, değer `00`. |
-| LED (`ACLC`) | ⏳ var, yazma testi bekliyor | `ACLC` 1 byte `ui8`, değer `02` (AlDente açıkken). |
+| AdapterCutoffBackend (`CHIE`) | ✅ çalışıyor | `CHIE=08` → 8 sn sonra `pmset`: "Now drawing from 'Battery Power' · discharging"; `00` ile geri AC. Native limit aktifken de etkili. |
+| LED (`ACLC`) | ❌ kontrol edilemiyor | `01`/`03`/`00` yazımı hemen geri okunamıyor (sistem eziyor); yalnız `04` (o anki değer) tutuldu. Gözlenen renkler tutarsız (01→turuncu, 03→kapalı, 00→kapalı). UI'da "desteklenmiyor". |
 
 ## 2. Yetkisiz okumalar (kanıt)
 
@@ -55,8 +55,41 @@ Tam döküm: `build/probe/smc_all.txt` (sudo probe sonrası).
 `CurrentCapacity 90`, `AppleRawCurrentCapacity 3682`, `AppleRawMaxCapacity 4143`, `DesignCapacity 4629` (sağlık ≈ %89.5), `CycleCount 48`, `ExternalConnected Yes`, `IsCharging No`, `NotChargingReason 16777216`.
 Sistem gücü: `PowerTelemetryData.SystemPowerIn` (mW).
 
-## 3. Yetkili testler (sudo · AlDente kapalıyken)
+## 3. Yetkili testler (sudo · AlDente kaldırılmış · 2026-12-02)
 
-> `sudo scripts/probe.sh` ile doldurulacak: CHIE 08 yazma → `pmset -g batt` "Battery Power" mı, ACLC 01/03/04 renkleri, native root yazma, tercih dosyası diff'i.
+Ham çıktılar: `build/probe/` (git dışı).
 
-_(bekliyor)_
+### 3.1 Native diff (Sistem Ayarları 95 → 90)
+Değişen yalnız root domain'i (`/var/root/Library/Preferences/com.apple.smartcharging.topoffprotection`):
+```
+mclLimitValue = 95 → 90
+mostRecentChargeLimitSetDate güncellendi
+chargeLimitTargetSoC = 95 → 90
+olay kaydı eklendi: event = Engaged; obcModeOfOperation = 7
+```
+Kullanıcı domain'i ve `/Library/Preferences` yok. `MCLFeatureState = 1`.
+PowerUI XPC yolu (`setMCLLimit:error:`) root ve kullanıcı olarak çalışıyor; `killall PowerUIAgent` gerekmedi.
+
+### 3.2 CHIE
+```
+anahtar=CHIE orijinal=00 yazılan=08 geri_okunan=08 ok=true geri_yüklendi=true
+gözlem (8 sn): Now drawing from 'Battery Power' · 95%; discharging
+sonrası: Now drawing from 'AC Power' · 95%; AC attached; not charging
+```
+
+### 3.3 ACLC
+```
+01 → geri okunan farklı (LED: turuncu)
+03 → geri okunan farklı (LED: kapalı)
+04 → ok (o anki değer; LED: turuncu)
+00 → geri okunan farklı (LED: kapalı)
+```
+Sonuç: ACLC sistem tarafından yönetiliyor, LMB yazamıyor.
+
+### 3.4 Diğer
+`CH0J`, `CHLS`, `bfD0/E0/F0` root olarak da 0xe00002c1 (not privileged). `CHTE/CH0B/CH0C/CH0I` yok.
+
+## 4. Karar
+- Ana limit: **NativeLimitBackend** (80–100, %5 adım).
+- **AdapterCutoff**: Discharge, Hassas mod (opt-in), ısı acil durumu, kalibrasyon adım 3.
+- **LegacySMC** ve **LED**: devre dışı; her macOS build değişiminde yeniden taranır.

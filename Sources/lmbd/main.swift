@@ -17,7 +17,7 @@ events.onWillSleep = { await daemon.tick(.willSleep) }
 events.onDidWake = { await daemon.tick(.didWake) }
 events.onPowerSourceChange = { Task { await daemon.tick(.tick) } }
 
-let server = SocketServer(allowedUID: { ConfigStore.ownerUID() }, handler: { await daemon.handle($0) })
+let server = SocketServer(allowedUID: { ConfigStore.ownerUID() ?? ProcessInfo.processInfo.environment["SUDO_UID"].flatMap { uid_t($0) } }, handler: { await daemon.handle($0) })
 
 var sources: [DispatchSourceSignal] = []
 for sig in [SIGTERM, SIGINT, SIGHUP] {
