@@ -3,18 +3,19 @@ import SwiftUI
 
 struct SettingsRoot: View {
     @Environment(AppModel.self) private var model
+    @State var tab = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            TabView {
-                GeneralTab().tabItem { Label("Genel", systemImage: "gearshape") }
-                ChargingTab().tabItem { Label("Şarj", systemImage: "bolt.batteryblock") }
-                ProtectionTab().tabItem { Label("Koruma", systemImage: "thermometer.medium") }
-                CalibrationTab().tabItem { Label("Kalibrasyon", systemImage: "arrow.triangle.2.circlepath") }
-                ScheduleTab().tabItem { Label("Zamanlama", systemImage: "calendar") }
-                StatsTab().tabItem { Label("İstatistik", systemImage: "chart.xyaxis.line") }
-                DiagnosticsTab().tabItem { Label("Tanılama", systemImage: "stethoscope") }
-                AboutTab().tabItem { Label("Hakkında", systemImage: "info.circle") }
+            TabView(selection: $tab) {
+                GeneralTab().tabItem { Label("Genel", systemImage: "gearshape") }.tag(0)
+                ChargingTab().tabItem { Label("Şarj", systemImage: "bolt.batteryblock") }.tag(1)
+                ProtectionTab().tabItem { Label("Koruma", systemImage: "thermometer.medium") }.tag(2)
+                CalibrationTab().tabItem { Label("Kalibrasyon", systemImage: "arrow.triangle.2.circlepath") }.tag(3)
+                ScheduleTab().tabItem { Label("Zamanlama", systemImage: "calendar") }.tag(4)
+                StatsTab().tabItem { Label("İstatistik", systemImage: "chart.xyaxis.line") }.tag(5)
+                DiagnosticsTab().tabItem { Label("Tanılama", systemImage: "stethoscope") }.tag(6)
+                AboutTab().tabItem { Label("Hakkında", systemImage: "info.circle") }.tag(7)
             }
             .frame(minHeight: 440)
             PersistentUpdateNotice()
@@ -22,6 +23,7 @@ struct SettingsRoot: View {
                 .padding(.top, 6)
         }
         .frame(width: 640)
+        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { model.settingsOpen = true; Task { await model.refresh() } }
         .onDisappear { model.settingsOpen = false }
     }
@@ -45,7 +47,9 @@ struct PersistentUpdateNotice: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.yellow.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+        .foregroundStyle(Color(nsColor: .labelColor))
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.orange.opacity(0.7), lineWidth: 1))
         .accessibilityLabel(Self.text)
     }

@@ -23,11 +23,15 @@ public final class AdapterCutoffBackend: ChargeBackend, @unchecked Sendable {
             caps.value = []
             return .unavailable("Fiş takılı değil; CHIE testi için adaptör gerekli")
         }
-        var effective = false
-        let (t, _) = await SMCDiagnostics.reversibleWrite(Self.key, Self.cut, settle: 3) {
-            effective = !PowerSource.onAC()
+        let flag = Locked(false)
+        let (t, _) = await SMCDiagnostics.reversibleWrite(Self.key, Self.cut, settle: 0) {
+            for _ in 0..<16 {
+                Thread.sleep(forTimeInterval: 0.5)
+                if !PowerSource.onAC() { flag.value = true; break }
+            }
             return ""
         }
+        let effective = flag.value
         guard t.restored else {
             Log.error("CHIE geri yüklenemedi, tekrar deneniyor")
             try? await smc.write(Self.key, Self.on)

@@ -34,8 +34,9 @@ Menü çubuğunda çalışan pil koruma uygulaması. Şarjı seçtiğin limitte 
 4. Tanılama › **Tanılama raporunu dışa aktar** ile rapor al.
 
 ## Kaldırma
-- Ayarlar › Hakkında › **LMB'yi tamamen kaldır** (isteğe bağlı: ayar/geçmiş/log da silinir).
-- Elle: `sudo "/Library/Application Support/LMB/uninstall-helper.sh" --purge`, sonra `LMB.app`'i çöpe at.
+- Ayarlar › Hakkında › **LMB'yi tamamen kaldır**: adaptör (`CHIE=00`) ve LED (`ACLC=00`) sistem varsayılanına, Apple Şarj Limiti LMB kurulmadan önceki değerine döner; helper, LaunchDaemon, ayarlar, geçmiş, loglar, giriş öğesi, tercih/önbellek dosyaları ve `LMB.app` silinir.
+- **Sadece helper'ı kaldır**: servis durur ve güvenli varsayılana döner, ayarlar kalır.
+- Uygulama yoksa terminalden: `sudo "/Library/Application Support/LMB/uninstall-helper.sh" --purge --user "$USER" --app /Applications/LMB.app`
 
 ## Geliştirme
 ```

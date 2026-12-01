@@ -27,11 +27,15 @@ enum HelperInstaller {
     static var isInstalled: Bool { FileManager.default.fileExists(atPath: LMB.daemonPlistPath) }
 
     @MainActor
-    static func uninstallAll(purge: Bool) -> String? {
-        let script = resources + "/uninstall-helper.sh"
-        if let e = runAdmin("\(quoted(script))\(purge ? " --purge" : "")") { return e }
-        LoginItem.set(false)
-        return nil
+    static func uninstallHelperOnly() -> String? {
+        runAdmin(quoted(resources + "/uninstall-helper.sh"))
+    }
+
+    @MainActor
+    static func uninstallEverything() -> String? {
+        try? SMAppService.mainApp.unregister()
+        let cmd = "\(quoted(resources + "/uninstall-helper.sh")) --purge --user \(quoted(NSUserName())) --app \(quoted(Bundle.main.bundlePath))"
+        return runAdmin(cmd)
     }
 }
 

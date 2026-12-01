@@ -87,7 +87,7 @@ public actor SMC {
         return SMCValue(key: key, size: size, type: SMC.fourcc(type), bytes: Array(buf.prefix(Int(size))))
     }
 
-    public func write(_ key: String, _ bytes: [UInt8]) throws {
+    public func write(_ key: String, _ bytes: [UInt8], verify: Bool = true) throws {
         let info = try keyInfo(key)
         guard info.size > 0 else { throw SMCError.zeroSize(key) }
         guard info.size == bytes.count else { throw SMCError.io(key, kIOReturnBadArgument) }
@@ -96,7 +96,7 @@ public actor SMC {
             return
         }
         let c = try connection()
-        let kr = key.withCString { smc_write(c, $0, bytes, UInt32(bytes.count)) }
+        let kr = key.withCString { verify ? smc_write(c, $0, bytes, UInt32(bytes.count)) : smc_write_raw(c, $0, bytes, UInt32(bytes.count)) }
         if kr == kIOReturnNotWritable { throw SMCError.verifyFailed(key) }
         guard kr == KERN_SUCCESS else {
             let e = SMCError.io(key, kr)

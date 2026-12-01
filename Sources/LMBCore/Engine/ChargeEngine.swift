@@ -127,6 +127,11 @@ public enum ChargeEngine {
         }
         let discharging = dischargeWanted && !adapterOn
 
+        // firmware, pil Apple limitinin üstündeyken CHIE'yi yok sayar → kesme sırasında limit ≥ pil
+        if hasNative && hasAdapter && !adapterOn {
+            nativeLimit = max(nativeLimit ?? 0, nativeValue(for: s.percent, settings: settings, caps: caps))
+        }
+
         // mod
         let mode: Mode
         if sleeping { mode = .sleeping }

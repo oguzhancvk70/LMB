@@ -30,6 +30,12 @@ public enum BatteryReader {
         return Int(Int64(bitPattern: n.uint64Value))
     }
 
+    // CHIE ile adaptör kesikken ExternalConnected false olur; AdapterDetails fiziksel bağlantıyı gösterir
+    static func adapterPresent(_ ad: [String: Any]) -> Bool {
+        guard let w = int(ad, "Watts"), w > 0, let fam = ad["FamilyCode"] as? NSNumber, fam.uint64Value != 0 else { return false }
+        return ad["Name"] != nil || ad["AdapterID"] != nil
+    }
+
     public static func snapshot(now: Date = Date(), temperatureOverride: Double? = nil) -> BatterySnapshot? {
         let p = properties()
         guard !p.isEmpty, let pct = int(p, "CurrentCapacity") else { return nil }
@@ -44,7 +50,7 @@ public enum BatteryReader {
         return BatterySnapshot(
             date: now, percent: pct, hardwarePercent: hw,
             isCharging: (p["IsCharging"] as? Bool) ?? false,
-            externalConnected: (p["ExternalConnected"] as? Bool) ?? false,
+            externalConnected: ((p["ExternalConnected"] as? Bool) ?? false) || adapterPresent(ad),
             fullyCharged: (p["FullyCharged"] as? Bool) ?? false,
             temperatureC: temp,
             voltageMV: int(p, "Voltage"),

@@ -21,6 +21,7 @@ public actor Daemon {
     var lastHistory = Date.distantPast
     var lastPrune = Date.distantPast
     var forceVerifyFail = false
+    var probing = false
     var smcValues: [String: String] = [:]
     var lastWarnings: Set<EngineWarning> = []
     let startedAt = Date()
@@ -103,15 +104,24 @@ public actor Daemon {
     // probe
     public func probe() async -> [BackendID: ProbeResult] {
         Log.info("probe başladı")
+        probing = true
+        defer { probing = false }
+        let soc = BatteryReader.snapshot()?.percent ?? 0
         for b in backends {
+            var restore: Int?
+            if b.id == .adapterCutoff, !dryRun, native.capabilities.contains(.limitNative80to100),
+               let cur = native.currentLimit(), cur < soc {
+                let up = ChargeEngine.nativeValue(for: soc, settings: Settings(), caps: native.capabilities)
+                if (try? PowerUIClient.shared.setLimit(up)) != nil { restore = cur; try? await Task.sleep(for: .seconds(1)) }
+            }
             let r = await b.probe()
+            if let restore { try? PowerUIClient.shared.setLimit(restore) }
             probeResults[b.id] = r
             config.runtime.lastProbe[b.id.rawValue] = r
             Log.info("probe \(b.id.rawValue): \(r.label)")
         }
         config.runtime.lastProbeDate = Date()
         store.save(config)
-        lastDecision = nil
         event(.probeResult, probeResults.sorted { $0.key.rawValue < $1.key.rawValue }
             .map { "\($0.key.rawValue) \($0.value.works ? "✅" : "❌")" }.joined(separator: ", "))
         return probeResults
@@ -142,6 +152,7 @@ public actor Daemon {
 
     // ana tick
     public func tick(_ ev: PowerEvent) async {
+        if probing && ev == .tick { return }
         let temp = await readTemperature()
         guard let snap = BatteryReader.snapshot(temperatureOverride: temp) else { Log.error("pil okunamadı"); return }
         lastSnapshot = snap
@@ -170,11 +181,16 @@ public actor Daemon {
         if config.runtime != old || ev != .tick { store.save(config) }
     }
 
+    public func refreshLED() async {
+        guard let d = lastDecision, d.led != .system else { return }
+        try? await led.apply(d)
+    }
+
     func syncFromSystemSettings() {
-        guard native.capabilities.contains(.limitNative80to100), let applied = lastDecision?.nativeLimit,
-              lastDecision?.mode == .holding || lastDecision?.mode == .charging || lastDecision?.mode == .sailing,
-              config.runtime.topUpUntil == nil, config.runtime.calibration == nil, !config.runtime.heatPaused,
-              let cur = native.currentLimit(), cur != applied else { return }
+        guard !dryRun, native.capabilities.contains(.limitNative80to100), let applied = native.lastApplied.value,
+              config.settings.limitEnabled, config.runtime.topUpUntil == nil, config.runtime.calibration == nil,
+              !config.runtime.heatPaused, let cur = native.currentLimit(), cur != applied else { return }
+        native.lastApplied.value = cur
         config.settings.chargeLimit = cur
         event(.info, "Sistem Ayarları'ndan Şarj Limiti değişti → LMB limiti %\(cur)")
     }

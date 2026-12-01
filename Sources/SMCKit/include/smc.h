@@ -19,6 +19,7 @@ void          smc_close(io_connect_t conn);
 kern_return_t smc_key_info(io_connect_t c, const char key[4], SMCKeyInfo *out);
 kern_return_t smc_read(io_connect_t c, const char key[4], uint8_t *buf, uint32_t *size, uint32_t *type);
 kern_return_t smc_write(io_connect_t c, const char key[4], const uint8_t *buf, uint32_t size);
+kern_return_t smc_write_raw(io_connect_t c, const char key[4], const uint8_t *buf, uint32_t size);
 kern_return_t smc_key_count(io_connect_t c, uint32_t *count);
 kern_return_t smc_key_at(io_connect_t c, uint32_t index, char out[5]);
 uint8_t       smc_last_result(void);

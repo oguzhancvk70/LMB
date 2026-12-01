@@ -73,6 +73,19 @@ kern_return_t smc_write(io_connect_t c, const char key[4], const uint8_t *buf, u
     return memcmp(back, buf, size) == 0 ? KERN_SUCCESS : kIOReturnNotWritable;
 }
 
+kern_return_t smc_write_raw(io_connect_t c, const char key[4], const uint8_t *buf, uint32_t size) {
+    SMCKeyInfo info;
+    kern_return_t kr = smc_key_info(c, key, &info);
+    if (kr != KERN_SUCCESS) return kr;
+    if (info.dataSize == 0 || info.dataSize != size) return kIOReturnBadArgument;
+    SMCParam in = {0}, out = {0};
+    in.key = fourcc(key);
+    in.keyInfo.dataSize = size;
+    in.data8 = SMC_CMD_WRITE_BYTES;
+    memcpy(in.bytes, buf, size);
+    return call(c, &in, &out);
+}
+
 kern_return_t smc_key_count(io_connect_t c, uint32_t *count) {
     uint8_t b[32]; uint32_t s, t;
     kern_return_t kr = smc_read(c, "#KEY", b, &s, &t);

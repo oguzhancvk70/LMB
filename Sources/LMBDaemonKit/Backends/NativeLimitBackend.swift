@@ -5,7 +5,7 @@ public final class NativeLimitBackend: ChargeBackend, @unchecked Sendable {
     public let id = BackendID.native
     private let client = PowerUIClient.shared
     private let caps = Locked<Set<Capability>>([])
-    private let lastApplied = Locked<Int?>(nil)
+    public let lastApplied = Locked<Int?>(nil)
     public let originalLimit = Locked<Int?>(nil)
     public let dryRun: Bool
 
@@ -67,7 +67,7 @@ public final class NativeLimitBackend: ChargeBackend, @unchecked Sendable {
         guard let v = d.nativeLimit, capabilities.contains(.limitNative80to100) else { return }
         let current = currentLimit()
         if current == v && client.isEnabled() != false { lastApplied.value = v; return }
-        if dryRun { Log.info("dry-run: native limit \(current.map(String.init) ?? "?") → \(v)"); lastApplied.value = v; return }
+        if dryRun { if lastApplied.value != v { Log.info("dry-run: native limit \(current.map(String.init) ?? "?") → \(v)") }; lastApplied.value = v; return }
         try write(v)
         lastApplied.value = v
         Log.info("native limit \(current.map(String.init) ?? "?") → \(v)")

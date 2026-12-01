@@ -28,6 +28,7 @@ kullanım: lmbctl <komut>
   probe [--local]              backend'leri yeniden test et (--local: daemon'suz, sudo)
   reset [--force]              güvenli varsayılana dön (--force: daemon'suz, sudo)
   limit <20-100>               şarj limitini ayarla
+  led auto|green|off           MagSafe LED modu
   topup | topup-cancel
   discharge | discharge-stop
   calibrate | calibrate-cancel
@@ -55,6 +56,14 @@ case "limit":
         s.chargeLimit = v; s.limitEnabled = true
         call(.setSettings, try JSONValue.from(s))
     } catch { print("hata: \(error)"); exit(1) }
+case "led":
+    let map: [String: LEDMode] = ["auto": .auto, "green": .greenAtLimit, "off": .off]
+    guard let m = args[safe: 1].flatMap({ map[$0] }) else { print("lmbctl led auto|green|off"); exit(1) }
+    do {
+        guard var s = try client.send(.getSettings)?.to(Settings.self) else { exit(1) }
+        s.ledMode = m
+        call(.setSettings, try JSONValue.from(s))
+    } catch { print("hata: \(error)"); exit(1) }
 case "topup": call(.startTopUp)
 case "topup-cancel": call(.cancelTopUp)
 case "discharge": call(.startDischarge)
@@ -69,6 +78,7 @@ case "smc-dump": await Diag.smcDump(all: args.contains("--all"))
 case "smc-test" where args.count >= 3:
     let hold = args.firstIndex(of: "--hold").flatMap { Double(args[safe: $0 + 1] ?? "") } ?? 5
     await Diag.smcTest(key: args[1], hex: args[2], hold: hold)
+case "led-test": await Diag.ledTest()
 case "native": Diag.native()
 case "native-test": Diag.nativeTest()
 default: print(usage)

@@ -42,9 +42,9 @@ struct DiagnosticsTab: View {
                         .font(.caption)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    GroupBox("Log (son 200 satır)") {
+                    GroupBox("Log (son 200 satır, en yeni üstte)") {
                         ScrollView {
-                            Text(model.logs.joined(separator: "\n")).font(.system(size: 10, design: .monospaced))
+                            Text(model.logs.reversed().joined(separator: "\n")).font(.system(size: 10, design: .monospaced))
                                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(height: 160)

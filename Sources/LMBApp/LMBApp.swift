@@ -7,8 +7,8 @@ struct LMBApp: App {
     @State private var model = AppModel.shared
 
     init() {
-        Notifier.requestAuthorization()
-        AppModel.shared.start()
+        if CommandLine.arguments.contains("--render-tabs") { RenderCheck.runIfRequested() }
+        else { Notifier.requestAuthorization(); AppModel.shared.start() }
     }
 
     var body: some Scene {

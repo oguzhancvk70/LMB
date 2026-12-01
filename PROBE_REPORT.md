@@ -13,7 +13,7 @@
 | NativeLimitBackend (Apple Charge Limit) | ✅ çalışıyor (kullanıcı ve root) | `setMCLLimit:error:` 95 → 85 → 95 (root), 90 → 85 → 90 (kullanıcı). Değer `/var/root/Library/Preferences/com.apple.smartcharging.topoffprotection` › `mclLimitValue`. |
 | LegacySMCBackend (`CHTE` / `CH0B`+`CH0C`) | ❌ yok | `CHTE`, `CH0B`, `CH0C`, `CH0I`, `CHWA`: SMC result 132 (anahtar yok). `CH0J`, `CHLS`: 0xe00002c1 (not privileged, yetkisiz okuma). |
 | AdapterCutoffBackend (`CHIE`) | ✅ çalışıyor | `CHIE=08` → 8 sn sonra `pmset`: "Now drawing from 'Battery Power' · discharging"; `00` ile geri AC. Native limit aktifken de etkili. |
-| LED (`ACLC`) | ❌ kontrol edilemiyor | `01`/`03`/`00` yazımı hemen geri okunamıyor (sistem eziyor); yalnız `04` (o anki değer) tutuldu. Gözlenen renkler tutarsız (01→turuncu, 03→kapalı, 00→kapalı). UI'da "desteklenmiyor". |
+| LED (`ACLC`) | ✅ çalışıyor (doğrulamasız yazma) | İlk test ❌ görünüyordu; bkz. §3.5. `01` kapalı, `03` yeşil, `04` turuncu, `00` sistem. |
 
 ## 2. Yetkisiz okumalar (kanıt)
 
@@ -89,7 +89,13 @@ Sonuç: ACLC sistem tarafından yönetiliyor, LMB yazamıyor.
 ### 3.4 Diğer
 `CH0J`, `CHLS`, `bfD0/E0/F0` root olarak da 0xe00002c1 (not privileged). `CHTE/CH0B/CH0C/CH0I` yok.
 
+### 3.5 Kurulum sonrası bulgular (2026-12-02)
+- `CHIE=08`, pil Apple limitinin **üstündeyken** (ör. limit 80, pil 95) firmware tarafından yok sayılıyor; limit ≥ pil iken çalışıyor. LMB adaptörü keserken Apple limitini geçici olarak pilin üstüne çeker; probe da aynı şekilde yapılır.
+- Adaptör kesikken `ExternalConnected`, `AppleRawExternalConnected`, `ExternalChargeCapable` hepsi `false` olur; `AdapterDetails` (Watts, FamilyCode, Name) kalır, `PMUConfiguration` 0'a düşer. LMB fiziksel bağlantıyı `AdapterDetails`'ten okur.
+- `ACLC`: doğrulamasız yazınca değer kalıcı (03/04/01/02 0,5 sn aralıkla 4 sn boyunca aynı okundu). Önceki "geri okunan farklı" sonucu yazımdan hemen sonra okumaktan kaynaklanıyordu. `00` yazınca sistem `03` seçiyor. LED backend'i ✅.
+
 ## 4. Karar
 - Ana limit: **NativeLimitBackend** (80–100, %5 adım).
 - **AdapterCutoff**: Discharge, Hassas mod (opt-in), ısı acil durumu, kalibrasyon adım 3.
-- **LegacySMC** ve **LED**: devre dışı; her macOS build değişiminde yeniden taranır.
+- **LED**: limitte yeşil / şarjda turuncu / deşarjda kapalı (5 sn'de bir yeniden yazılır).
+- **LegacySMC**: devre dışı; her macOS build değişiminde yeniden taranır.

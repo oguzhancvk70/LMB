@@ -22,9 +22,9 @@ let server = SocketServer(allowedUID: { ConfigStore.ownerUID() ?? ProcessInfo.pr
 var sources: [DispatchSourceSignal] = []
 for sig in [SIGTERM, SIGINT, SIGHUP] {
     signal(sig, SIG_IGN)
-    let s = DispatchSource.makeSignalSource(signal: sig, queue: .global())
-    s.setEventHandler {
-        Task {
+    let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+    s.setEventHandler { @Sendable in
+        Task.detached {
             await daemon.shutdown()
             server.stop()
             exit(0)
@@ -38,6 +38,7 @@ Task {
     await daemon.start()
     do { try server.start() } catch { Log.error("socket başlatılamadı: \(error)"); exit(2) }
     events.start()
+    Task { while true { try? await Task.sleep(for: .seconds(5)); await daemon.refreshLED() } }
     while true {
         try? await Task.sleep(for: .seconds(30))
         await daemon.tick(.tick)

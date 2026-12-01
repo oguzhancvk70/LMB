@@ -4,7 +4,7 @@ import SwiftUI
 
 struct AboutTab: View {
     @Environment(AppModel.self) private var model
-    @State private var purge = false
+    @State private var confirmHelper = false
     @State private var confirmUninstall = false
     @State private var message: String?
 
@@ -23,22 +23,28 @@ struct AboutTab: View {
                 }
             }
             Section("Kaldır") {
-                Toggle("Ayarları, geçmişi ve logları da sil", isOn: $purge)
+                Button("Sadece helper'ı kaldır (ayarlar kalır)") { confirmHelper = true }
                 Button("LMB'yi tamamen kaldır", role: .destructive) { confirmUninstall = true }
+                Text("Tamamen kaldır: adaptör ve LED sistem varsayılanına, Apple Şarj Limiti LMB kurulmadan önceki değerine döner; helper, servis, ayarlar, geçmiş, loglar, giriş öğesi, tercih ve önbellek dosyaları ve uygulamanın kendisi silinir.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let message { Text(message).font(.caption) }
             Text("Love My Battery · Oğuzhan Çevik · Yalnızca kişisel kullanım").font(.caption).foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
         .confirmationDialog("LMB tamamen kaldırılsın mı?", isPresented: $confirmUninstall) {
-            Button("Kaldır", role: .destructive) {
-                if let e = HelperInstaller.uninstallAll(purge: purge) { message = e; return }
-                NSWorkspace.shared.recycle([URL(fileURLWithPath: Bundle.main.bundlePath)]) { _, _ in
-                    DispatchQueue.main.async { NSApp.terminate(nil) }
-                }
+            Button("Her şeyi kaldır", role: .destructive) {
+                if let e = HelperInstaller.uninstallEverything() { message = e; return }
+                NSApp.terminate(nil)
             }
         } message: {
-            Text("Önce güvenli varsayılana dönülür, sonra helper ve uygulama silinir.")
+            Text("Apple ayarları LMB öncesine döner ve LMB'ye ait her şey silinir. Geri alınamaz.")
+        }
+        .confirmationDialog("Helper kaldırılsın mı?", isPresented: $confirmHelper) {
+            Button("Helper'ı kaldır", role: .destructive) {
+                message = HelperInstaller.uninstallHelperOnly() ?? "Helper kaldırıldı; limit devre dışı."
+                Task { await model.refresh() }
+            }
         }
     }
 }

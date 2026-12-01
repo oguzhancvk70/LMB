@@ -159,6 +159,18 @@ func run(_ s: BatterySnapshot, _ settings: Settings = Settings(), caps: Set<Capa
         #expect(!st.dischargeActive); #expect(d.adapterEnabled == true)
     }
 
+    @Test func raisesNativeAboveSoCWhileCut() {
+        var s = Settings(); s.chargeLimit = 60
+        var st = RuntimeState(); st.dischargeActive = true
+        var d: Decision
+        (d, st) = run(snap(93), s, st, allCaps)
+        #expect(d.adapterEnabled == false); #expect(d.nativeLimit == 95)
+        (d, st) = run(snap(78, at: 3600), s, st, allCaps)
+        #expect(d.nativeLimit == 80)
+        (d, st) = run(snap(60, at: 7200), s, st, allCaps)
+        #expect(d.adapterEnabled == true); #expect(d.nativeLimit == 80)
+    }
+
     @Test func needsAdapterCapability() {
         var st = RuntimeState(); st.dischargeActive = true
         let (d, st2) = run(snap(90), st, nativeCaps)

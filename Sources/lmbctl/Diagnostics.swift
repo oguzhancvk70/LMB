@@ -60,4 +60,18 @@ enum Diag {
             print("native yazma testi başarısız: \(error)")
         }
     }
+
+    static func ledTest() async {
+        for v: UInt8 in [0x03, 0x04, 0x01, 0x02, 0x00] {
+            do { try await SMC.shared.write("ACLC", [v], verify: false); print(String(format: "ACLC <- %02x yazıldı", v)) }
+            catch { print(String(format: "ACLC <- %02x hata: ", v) + "\(error)") }
+            var reads: [String] = []
+            for _ in 0..<8 {
+                try? await Task.sleep(for: .milliseconds(500))
+                reads.append((try? await SMC.shared.read("ACLC").hex) ?? "?")
+            }
+            print("  okunan (0.5 sn aralık): " + reads.joined(separator: " "))
+        }
+        try? await SMC.shared.write("ACLC", [0x00], verify: false)
+    }
 }
