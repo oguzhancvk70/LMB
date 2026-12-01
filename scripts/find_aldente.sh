@@ -32,7 +32,7 @@ done
 echo "# launchd (kullanıcı)"
 sudo -u "$U" launchctl list 2>/dev/null | grep -i -E "$PAT" | grep -v com.apple | awk '{print $3}'
 echo "# launchd (sistem)"
-if [ "$(id -u)" = 0 ]; then launchctl print system 2>/dev/null | grep -i -E "$PAT" | grep -v -i lmb | awk '{print $NF}' | sort -u
+if [ "$(id -u)" = 0 ]; then launchctl print system 2>/dev/null | grep -i -E "$PAT" | grep -v -i lmb | sed "s/^[[:space:]]*//" | sort -u
 else echo "(sudo ile çalıştırınca listelenir)"; fi
 echo "# pkgutil"
 pkgutil --pkgs 2>/dev/null | grep -i -E "$PAT"
